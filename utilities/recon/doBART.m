@@ -1,4 +1,4 @@
-function outputImg = doBART(kspace)
+function [outputImg, outputComplexImg, sensemap_all] = doBART(kspace)
 
 % to image space along the readout direction
 tmpKSP = (ifft(kspace,[],1));
@@ -83,5 +83,6 @@ shiftdata = reshape(shiftdata,s_img_size);
 shiftdata = ipermute(shiftdata,[shiftdim 1:shiftdim-1 shiftdim+1:length(size(shiftdata))]);
 
 outputImg = squeeze(abs(shiftdata));
+outputComplexImg = squeeze(shiftdata);
 
 % add in functionality to save 4D gif here...

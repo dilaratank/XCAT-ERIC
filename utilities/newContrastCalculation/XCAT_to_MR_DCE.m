@@ -92,6 +92,11 @@ function MR = XCAT_to_MR_DCE(XCAT,FA,TR,TE,Contrast,b0,fatFlag,dyn,enhanced_tiss
 % 73 Pancreas tumor
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+% standaarddeviatie van relatieve variatie (bijv. 0.05 = 5%)
+T1_var_std = 0.05;
+T2_var_std = 0.05;
+
+
 Tissue(1,:)=[1030;40;1471;47];
 Tissue(2,:)=[1030;40;1471;47];
 Tissue(3,:)=[1030;40;1471;47];
@@ -185,6 +190,14 @@ for iTissue=1:length(Tissue)
         else    % b0 = 3.0
             T1 = Tissue(iTissue,3);
             T2 = Tissue(iTissue,4);
+        end
+
+        % kleine, biologisch plausibele variatie op T1/T2 per weefsel
+        if T1 > 0
+            T1 = T1 * (1 + T1_var_std * randn);
+        end
+        if T2 > 0
+            T2 = T2 * (1 + T2_var_std * randn);
         end
         
         if dyn && ismember(iTissue, enhanced_tissues)
