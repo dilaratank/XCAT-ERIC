@@ -1,3 +1,7 @@
+%% Code taken from MRXCATwERIC to 'quick and dirty' generate a test dataset for DCE-NET work of Dilara and Renske
+
+addpath("utilities/")
+
 % grab parameters
 FA = 25;
 TR = 5.1;
@@ -172,9 +176,85 @@ for patientno = 1:20
     % updateFigureAxes(app);
     % updateTimeAxes(app);
     [xx, yy, zz, nFrames] = size(IMG_CP);
-    
+
+%     % turn on compressed sensing
+%                     app.CompressedsensingreconCheckBox.Value = 1;
+%                     app.CompressedsensingreconCheckBox.Enable = 'on';
+%                     app.CalculatetrajectoryButton.Icon = 'radial.png';
+%                     app.isCartesian = 0;
+%                     app.MotioncorrectionCheckBox.Enable = 'on';
+%                     app.MotioncorrectionCheckBox.Text = 'Motion correction - soft-gating';
+% 
+%                     % set resolution equal to smaller of RL/AP
+%                     minRes = min([app.leftrightRes.Value app.anteriorposteriorRes.Value]);
+%                     app.leftrightRes.Value  = minRes;
+%                     app.anteriorposteriorRes.Value  = minRes;
+%                     % adjust matrix accordingly, zero-padding during
+%                     % sampling
+%                     app.matrixRL = round(374/minRes);
+%                     if mod(app.matrixRL,2)==1
+%                         app.matrixRL = app.matrixRL-1;
+%                     end
+%                     app.matrixAP = app.matrixRL;    % square matrix
+% %                     % even number of slices for nufft
+% %                     if mod(app.matrixFH,2)==1
+% %                         app.matrixFH = app.matrixFH-1;
+% %                         % also make sure IMG_CP slices are even
+% %                         if ~isempty(app.IMG_CP) && mod(size(app.IMG_CP,3),2)==1
+% %                             app.IMG_CP(:,:,end,:) = [];
+% %                         end
+% %                     end
+%                     app.matrixSize.Text = sprintf('matrix size: RL=%i, AP=%i, FH=%i',app.matrixRL,app.matrixAP,app.matrixFH);
+% % grab relevant parameters
+%             DCETimeResolution = app.DCE_frameLength.Value;      % in seconds
+%             TR = app.TR_sim.Value;                              % in ms
+%             TE = app.TE_sim.Value;                              % in ms
+%             length_scan = app.scanTime.Value*60;                % in seconds
+% 
+%             kx = linspace(-app.matrixRL/2,app.matrixRL/2,app.matrixRL)/app.matrixRL;
+%                     % one arm takes TR
+%                     nArms = ceil(length_scan/(TR/1000));
+%                     [kx, ky, kz, nArms, nSlcs] = calculateRSOSTraj(kx, nArms, app.matrixFH);
+% 
+%                     % update scan time
+%                     app.scanTime.Value = (nArms*TR/1000)/60;
+% 
+%                     % calculate and report undersampling per frame
+%                     timePerStack = nSlcs * (TR/1000);    % in seconds
+%                     nStacksperFrame = floor(DCETimeResolution/timePerStack);
+%                     app.nROperFrame = nStacksperFrame*nSlcs;
+%                     app.nt = floor(app.scanTime.Value*60/(timePerStack*nStacksperFrame));
+%                     app.numberOfDCEframes.Text = sprintf('number of frames=%i',app.nt);
+%                     app.numberOfDCEframes.Visible = 'on';
+%                     % update DCETimeResolution
+%                     app.DCE_frameLength.Value = timePerStack*nStacksperFrame;
+% 
+%                     % approximate R calculation, fully sampled radial
+%                     % is pi/2*Nphase(Cartesian), note this assumes
+%                     % each radial projection is unique per frame (should
+%                     % be with golden angle ordering!)
+%                     NyquistSampling = pi/2*app.matrixRL;
+%                     R = NyquistSampling/nStacksperFrame;
+%                     app.accelerationFactor.Text = sprintf('R per frame=%0.1f',round(R,1));
+%                     app.accelerationFactor.Visible = 'on';
+% 
+%                     if app.PlottrajectoryCheckBox.Value
+%                         viewTrajRSOS(cat(3,kx,ky,kz), nSlcs, nStacksperFrame, app);
+%                     end
+% 
+%                     % store the kx,ky,kz coordinates
+%                     app.kx_samples = kx;
+%                     app.ky_samples = ky;
+%                     app.kz_samples = kz;
+% 
+%                     [kspace] = sampleKSpace(app, app.isCartesian, app.SNR);
+%   % sort into DCE frames
+%                 [kspaceDCESorted, trajDCESorted] = sortDCEKspace(kspace, app, app.isCartesian);
+%                 app.kspace = kspace;
+%                 app.kspaceDCESorted = kspaceDCESorted;
+    addpath(['/appdata/modules/apps/matlab/toolboxes/nifti_20140122/'])
     patientID = num2str(patientno)
-    outDir = '/home/rnga/rmerton/my-rdisk/r-divi/RNG/Projects/epiq/data/Phantom_data/' 
+    outDir = '/net/beegfs/groups/rng-mri/epiq/data/Phantom_data_New/' 
     niftiwrite(IMG_CP, fullfile(outDir, [patientID '_dce']));
     info=niftiinfo(fullfile(outDir, [patientID '_dce']));
     disp(info);
@@ -185,9 +265,13 @@ for patientno = 1:20
     info.SpaceUnits = 'Millimeter';
     info.TimeUnits = 'Second';
     niftiwrite(IMG_CP, fullfile(outDir, [patientID '_dce']), info);
-    %addpath(['/home/' getenv('USER') '/lood_storage/divi/Pub/Software/matlab/toolbox_common/nifti/20140122/'])
+    
+    T1map_rs =imresize3(T1map, outputSize)
+        % correct orientation
+    T1map_rs = fliplr(rot90(T1map_rs,-1));
+    T1map_rs = flip(T1map_rs,3);
 
-    niftiwrite(T1map, fullfile(outDir, [patientID '_T1map']));
+    niftiwrite(T1map_rs, fullfile(outDir, [patientID '_T1map']));
 
 end
 
